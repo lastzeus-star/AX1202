@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNIQUE TRAVEL | 16인 이하 소수정예 프리미엄 테마여행</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen">
+
+    <!-- 최상단 유틸리티 & 네비게이션 바 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- 브랜드 로고 (클릭 시 메인 홈 이동) -->
+                <button onclick="navigateTo('home')" class="flex items-center space-x-2 text-left focus:outline-none group">
+                    <span class="text-2xl font-bold tracking-tight text-indigo-900 group-hover:text-indigo-700 transition">UNIQUE<span class="text-amber-600">TRAVEL</span></span>
+                    <span class="hidden sm:inline-block text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">소수정예 테마여행</span>
+                </button>
+                
+                <!-- 메인 카테고리 메뉴 (데스크톱) -->
+                <nav class="hidden lg:flex space-x-5 text-sm font-medium text-slate-600">
+                    <button onclick="navigateTo('home')" id="nav-home" class="nav-btn text-indigo-900 font-bold border-b-2 border-indigo-900 py-5 transition">홈</button>
+                    <button onclick="filterAndGoHome('유럽')" id="nav-europe" class="nav-btn hover:text-indigo-900 py-5 transition">지중해/유럽</button>
+                    <button onclick="filterAndGoHome('아메리카')" id="nav-america" class="nav-btn hover:text-indigo-900 py-5 transition">아메리카/아프리카</button>
+                    <button onclick="filterAndGoHome('북유럽')" id="nav-nordic" class="nav-btn hover:text-indigo-900 py-5 transition">북유럽/아이슬란드</button>
+                    <button onclick="navigateTo('custom')" id="nav-custom" class="nav-btn text-amber-700 hover:text-amber-800 py-5 transition">프라이빗 맞춤여행</button>
+                    <button onclick="navigateTo('reviews')" id="nav-reviews" class="nav-btn hover:text-indigo-900 py-5 transition">생생 여행후기</button>
+                </nav>
+
+                <!-- 우측 액션 버튼 -->
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <button onclick="openModal('inquiryModal')" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-indigo-900 px-3 py-2 rounded-lg transition">
+                        <i class="fa-regular fa-comments mr-1"></i>1:1 문의
+                    </button>
+                    <button onclick="navigateTo('custom')" class="bg-indigo-900 hover:bg-indigo-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg shadow-sm transition">
+                        맞춤견적 신청
+                    </button>
+                    <!-- 모바일 메뉴 토글 -->
+                    <button onclick="toggleMobileMenu()" class="lg:hidden p-2 text-slate-600 hover:text-indigo-900">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 모바일 드롭다운 메뉴 -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100 px-4 py-3 space-y-2 shadow-lg">
+            <button onclick="navigateTo('home'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm font-bold text-indigo-900">🏠 홈 (메인페이지)</button>
+            <button onclick="filterAndGoHome('유럽'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm text-slate-700">🇪🇺 지중해 / 남유럽 상품</button>
+            <button onclick="filterAndGoHome('아메리카'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm text-slate-700">🌎 아메리카 / 파타고니아 상품</button>
+            <button onclick="filterAndGoHome('북유럽'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm text-slate-700">❄️ 북유럽 / 아이슬란드 상품</button>
+            <button onclick="navigateTo('custom'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm font-semibold text-amber-700">✨ 프라이빗 맞춤여행 신청</button>
+            <button onclick="navigateTo('reviews'); toggleMobileMenu();" class="block w-full text-left py-2 text-sm text-slate-700">💬 생생 여행후기 전체보기</button>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         [VIEW 1] 메인 페이지 (HOME) - 기본 첫 화면
+    ===================================================================== -->
+    <div id="view-home" class="page-view fade-in flex-1">
+        
+        <!-- 메인 히어로 배너 -->
+        <section class="relative bg-slate-900 text-white overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1600&q=80" 
+                 onerror="this.src='https://placehold.co/1600x700/0f172a/ffffff?text=UNIQUE+TRAVEL'" 
+                 alt="유럽 여행 풍경" class="absolute inset-0 w-full h-full object-cover opacity-45">
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
+                <div class="max-w-2xl">
+                    <span class="inline-block bg-amber-500/90 text-slate-950 text-xs font-bold px-3 py-1 rounded-full mb-4 tracking-wide">
+                        16인 이하 소수정예 · 100% NO 쇼핑 & NO 옵션
+                    </span>
+                    <h1 class="text-3xl sm:text-5xl font-bold leading-tight mb-5">
+                        쇼핑센터 대신<br>골목의 낭만을 걷습니다.
+                    </h1>
+                    <p class="text-base sm:text-lg text-slate-200 leading-relaxed mb-8">
+                        불필요한 옵션 투어와 외곽 호텔은 과감히 덜어내고,<br class="hidden sm:inline">
+                        시내 최중심 숙박과 여유로운 자유시간으로 오직 여행에만 집중합니다.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <a href="#product-showcase" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3.5 rounded-xl shadow-lg transition">
+                            출발 확정 상품 둘러보기
+                        </a>
+                        <button onclick="navigateTo('custom')" class="bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/30 font-semibold px-6 py-3.5 rounded-xl transition">
+                            1:1 프라이빗 맞춤 설계
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4대 핵심 약속 아이콘 섹션 -->
+        <section class="bg-white border-b border-slate-200 py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-10">
+                    <span class="text-xs font-bold tracking-widest text-amber-600 uppercase">OUR PROMISE</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">색다른여행사가 지키는 4가지 원칙</h2>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-900 text-white flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-2">품격 있는 소수 그룹</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">최대 16명 이하로 운영하여 대형 버스에 쫓기지 않고 베테랑 인솔자와 깊이 있는 여정을 만듭니다.</p>
+                    </div>
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+                        <div class="w-12 h-12 rounded-xl bg-amber-600 text-white flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-location-dot"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-2">시내 최중심 엄선 호텔</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">밤이 되면 더 아름다운 도시의 야경 산책과 로컬 맛집 탐방이 편리한 시내 중심부 호텔만 고집합니다.</p>
+                    </div>
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-ban"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-2">100% NO 쇼핑·옵션</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">여행의 흐름을 끊는 강제 쇼핑이나 현장 추가 옵션 비용이 전혀 없습니다. 온전히 여행만 즐기세요.</p>
+                    </div>
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+                        <div class="w-12 h-12 rounded-xl bg-rose-600 text-white flex items-center justify-center text-xl mb-4">
+                            <i class="fa-solid fa-mug-saucer"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-lg mb-2">여유가 살아있는 동선</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">핵심 명소 해설 투어 후 내 취향대로 카페에 머물고 골목을 거닐 수 있는 자유시간을 보장합니다.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 큐레이션 상품 쇼케이스 섹션 -->
+        <section id="product-showcase" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+                <div>
+                    <span class="text-xs font-bold tracking-widest text-amber-600 uppercase">CURATED TOURS</span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">시즌 추천 소수정예 테마여행</h2>
+                    <p class="text-sm text-slate-500 mt-1">상품 카드를 클릭하시면 일자별 상세 일정표와 출발일을 확인하실 수 있습니다.</p>
+                </div>
+
+                <!-- 지역 필터 탭 -->
+                <div class="flex flex-wrap gap-2" id="region-filters">
+                    <button onclick="filterProducts('ALL')" class="filter-chip active bg-indigo-900 text-white text-xs font-semibold px-4 py-2 rounded-full transition">전체보기</button>
+                    <button onclick="filterProducts('유럽')" class="filter-chip bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 text-xs font-semibold px-4 py-2 rounded-full transition">지중해/남유럽</button>
+                    <button onclick="filterProducts('아메리카')" class="filter-chip bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 text-xs font-semibold px-4 py-2 rounded-full transition">아메리카/남미</button>
+                    <button onclick="filterProducts('북유럽')" class="filter-chip bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 text-xs font-semibold px-4 py-2 rounded-full transition">북유럽/아이슬란드</button>
+                </div>
+            </div>
+
+            <!-- 상품 카드 그리드 (JS로 동적 렌더링) -->
+            <div id="product-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+        </section>
+
+        <!-- 메인 하단 고객 후기 미리보기 배너 -->
+        <section class="bg-white border-t border-slate-200 py-14">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-end mb-8">
+                    <div>
+                        <span class="text-xs font-bold tracking-widest text-amber-600 uppercase">TESTIMONIALS</span>
+                        <h2 class="text-2xl font-bold text-slate-900 mt-1">다녀오신 분들이 먼저 추천하는 이유</h2>
+                    </div>
+                    <button onclick="navigateTo('reviews')" class="text-sm font-semibold text-indigo-900 hover:underline">
+                        후기 전체보기 <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="text-amber-500 text-xs mb-3"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                        <p class="text-sm text-slate-700 leading-relaxed mb-4">"혼자 신청해서 처음엔 걱정했는데, 14명 소수 인원이라 금방 친해졌어요. 호텔이 전부 시내 한가운데 있어서 저녁마다 고흐 카페도 가고 자유여행 기분이 들었습니다."</p>
+                        <div class="text-xs text-slate-500 font-medium">남프랑스 10일 참가자 · 김OO 님</div>
+                    </div>
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="text-amber-500 text-xs mb-3"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                        <p class="text-sm text-slate-700 leading-relaxed mb-4">"27일 남미 일주는 체력이 관건인데, 중간중간 국내선 항공 이동과 여유로운 자유시간 배분 덕분에 마추픽추부터 파타고니아까지 무리 없이 완주했습니다."</p>
+                        <div class="text-xs text-slate-500 font-medium">남미+파타고니아 27일 · 이OO 님</div>
+                    </div>
+                    <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="text-amber-500 text-xs mb-3"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                        <p class="text-sm text-slate-700 leading-relaxed mb-4">"시칠리아 작은 골목 마을들은 대형 버스로는 절대 못 들어가는 곳인데, 소형 전용 밴 덕분에 절벽 마을 에리체와 타오르미나를 너무 편하게 즐겼습니다."</p>
+                        <div class="text-xs text-slate-500 font-medium">시칠리아 섬 일주 10일 · 정OO 님</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- =====================================================================
+         [VIEW 2] 상품 상세 페이지 (DETAIL) - 선택한 상품 데이터로 동적 구성
+    ===================================================================== -->
+    <div id="view-detail" class="page-view hidden fade-in flex-1">
+        <!-- 브레드크럼 (경로 안내 & 홈으로 돌아가기) -->
+        <div class="bg-slate-100 border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 text-xs text-slate-500 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <button onclick="navigateTo('home')" class="hover:text-indigo-900 font-medium"><i class="fa-solid fa-house mr-1"></i>홈</button>
+                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    <span id="detail-region">지중해 / 남유럽</span>
+                    <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    <span id="detail-breadcrumb-title" class="text-slate-800 font-semibold">상품명</span>
+                </div>
+                <button onclick="navigateTo('home')" class="text-indigo-900 font-bold hover:underline">
+                    <i class="fa-solid fa-arrow-left mr-1"></i>전체 상품 목록으로
+                </button>
+            </div>
+        </div>
+
+        <!-- 상세 히어로 섹션 -->
+        <section class="bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <span class="bg-indigo-900 text-white text-xs font-semibold px-3 py-1 rounded-full">최대 16명 소수정예</span>
+                    <span class="bg-amber-100 text-amber-900 text-xs font-semibold px-3 py-1 rounded-full">100% NO 쇼핑 · NO 옵션</span>
+                    <span class="bg-emerald-100 text-emerald-900 text-xs font-semibold px-3 py-1 rounded-full">전 일정 시내 중심 4성급</span>
+                    <span class="bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-1 rounded-full">베테랑 인솔자 동행</span>
+                </div>
+
+                <h1 id="detail-title" class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 leading-tight mb-3"></h1>
+                
+                <p class="text-sm sm:text-base text-slate-600 mb-6 flex items-center flex-wrap gap-y-1">
+                    <i class="fa-solid fa-location-dot text-amber-600 mr-2"></i>
+                    <span id="detail-cities" class="font-medium text-slate-800"></span>
+                </p>
+
+                <!-- 갤러리 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl overflow-hidden shadow-md">
+                    <div class="md:col-span-2 relative h-64 sm:h-96 bg-slate-200">
+                        <img id="detail-main-img" src="" alt="대표 이미지" class="w-full h-full object-cover">
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-1 gap-4 h-48 sm:h-96">
+                        <div class="relative h-full bg-slate-200 overflow-hidden">
+                            <img id="detail-sub-img1" src="" alt="서브 이미지 1" class="w-full h-full object-cover">
+                        </div>
+                        <div class="relative h-full bg-slate-200 overflow-hidden">
+                            <img id="detail-sub-img2" src="" alt="서브 이미지 2" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 상세 콘텐츠 & 우측 예약 위젯 -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="flex flex-col lg:flex-row gap-8">
+                
+                <!-- 좌측 상세 설명 (2/3) -->
+                <div class="lg:w-2/3 space-y-10">
+                    <!-- 핵심 포인트 -->
+                    <section class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                        <span class="text-xs font-bold tracking-wider text-amber-600 uppercase">WHY THIS TRIP</span>
+                        <h2 class="text-2xl font-bold text-slate-900 mt-1 mb-6">이 여정이 특별한 4가지 이유</h2>
+                        <div id="detail-highlights" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
+                    </section>
+
+                    <!-- 일자별 핵심 일정표 -->
+                    <section class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center mb-6">
+                            <div>
+                                <span class="text-xs font-bold tracking-wider text-amber-600 uppercase">ITINERARY</span>
+                                <h2 class="text-2xl font-bold text-slate-900 mt-1">주요 일자별 일정 안내</h2>
+                            </div>
+                        </div>
+                        <div id="detail-itinerary" class="space-y-4"></div>
+                    </section>
+
+                    <!-- 포함 / 불포함 -->
+                    <section class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                        <span class="text-xs font-bold tracking-wider text-amber-600 uppercase">TRANSPARENT PRICING</span>
+                        <h2 class="text-2xl font-bold text-slate-900 mt-1 mb-6">숨김없는 포함 / 불포함 내역</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="border border-emerald-200 bg-emerald-50/40 rounded-xl p-5">
+                                <h3 class="font-bold text-emerald-900 mb-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-2"></i>포함 내역</h3>
+                                <ul class="space-y-2 text-sm text-slate-700">
+                                    <li>• 왕복 국제선 항공권 및 유류할증료·제세공과금</li>
+                                    <li>• 전 일정 시내 중심 정규 4성급 호텔 (2인 1실)</li>
+                                    <li>• 소수 정예 전용 차량 및 구간 이동 교통편</li>
+                                    <li>• 전 일정 조식 및 엄선된 로컬 특식 포함</li>
+                                    <li>• 한국인 베테랑 전문 인솔자 전 일정 동행</li>
+                                    <li>• 최대 3억 원 보상 해외여행자보험 가입</li>
+                                </ul>
+                            </div>
+                            <div class="border border-slate-200 bg-slate-50 rounded-xl p-5">
+                                <h3 class="font-bold text-slate-900 mb-3"><i class="fa-solid fa-circle-info text-slate-500 mr-2"></i>불포함 내역</h3>
+                                <ul class="space-y-2 text-sm text-slate-700">
+                                    <li>• 인솔자 및 현지 기사 경비 (일정별 상이)</li>
+                                    <li>• 자유시간 중 개인 취향에 따른 자유식 비용</li>
+                                    <li>• 식사 시 개인 주문 음료 및 매너팁</li>
+                                    <li>• 싱글룸(1인실) 사용 희망 시 추가 요금</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 우측 고정 예약 사이드바 (1/3) -->
+                <aside class="lg:w-1/3">
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-slate-200 sticky top-24">
+                        <div class="border-b border-slate-100 pb-4 mb-5">
+                            <span class="text-xs font-semibold text-slate-500">1인 상품가 (성인 2인 1실 기준)</span>
+                            <div class="flex items-baseline space-x-1 mt-1">
+                                <span id="detail-price-display" class="text-3xl font-bold text-slate-900">5,490,000</span>
+                                <span class="text-base font-medium text-slate-700">원</span>
+                            </div>
+                            <p class="text-xs text-emerald-700 mt-1"><i class="fa-solid fa-check mr-1"></i>유류할증료 및 제세공과금 포함</p>
+                        </div>
+
+                        <div class="space-y-4 mb-6">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">출발일 선택 (최대 16명 정원)</label>
+                                <select id="departure-date" onchange="updateStatus()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-800 focus:border-indigo-900 focus:bg-white focus:outline-none"></select>
+                            </div>
+
+                            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 flex justify-between items-center text-xs">
+                                <span class="text-indigo-900 font-semibold">현재 예약 상태</span>
+                                <span id="status-badge" class="bg-indigo-900 text-white px-2.5 py-1 rounded-full font-bold">출발확정</span>
+                            </div>
+
+                            <div class="flex justify-between items-center py-2 border-y border-slate-100">
+                                <span class="text-sm font-medium text-slate-700">여행 인원</span>
+                                <div class="flex items-center space-x-3">
+                                    <button type="button" onclick="changeCount(-1)" class="w-8 h-8 rounded-lg border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-100">-</button>
+                                    <span id="person-count" class="font-bold text-slate-900 w-4 text-center">2</span>
+                                    <button type="button" onclick="changeCount(1)" class="w-8 h-8 rounded-lg border border-slate-300 flex items-center justify-center text-slate-600 hover:bg-slate-100">+</button>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between items-center pt-1">
+                                <span class="text-sm font-bold text-slate-800">총 예상 결제금액</span>
+                                <span id="total-price" class="text-xl font-bold text-indigo-900">10,980,000원</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <button onclick="openModal('bookingModal')" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-sm transition">
+                                선택한 날짜로 가예약 신청하기
+                            </button>
+                            <button onclick="openModal('inquiryModal')" class="w-full bg-white hover:bg-slate-50 text-slate-800 font-semibold py-3 px-4 rounded-xl border border-slate-300 transition">
+                                <i class="fa-solid fa-headset text-amber-600 mr-1.5"></i>1:1 맞춤 일정 · 단독 투어 문의
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         [VIEW 3] 프라이빗 맞춤여행 신청 페이지 (CUSTOM)
+    ===================================================================== -->
+    <div id="view-custom" class="page-view hidden fade-in flex-1">
+        <section class="bg-indigo-950 text-white py-14">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <span class="text-xs font-bold tracking-widest text-amber-400 uppercase">PRIVATE BESPOKE TRAVEL</span>
+                <h1 class="text-3xl sm:text-4xl font-bold mt-2 mb-4">우리 가족·소모임만을 위한 프라이빗 맞춤여행</h1>
+                <p class="text-indigo-200 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                    정해진 날짜가 맞지 않거나, 부모님 효도여행·부부동반·친구 모임(4인 이상)으로 우리끼리만 오붓하게 떠나고 싶다면 희망 조건을 남겨주세요. 전문 기획자가 1:1 맞춤 일정표를 제안해 드립니다.
+                </p>
+            </div>
+        </section>
+
+        <section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="bg-white rounded-2xl p-6 sm:p-10 shadow-md border border-slate-200">
+                <form onsubmit="submitCustomPageForm(event)" class="space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">희망 여행 지역/국가 *</label>
+                            <input type="text" required placeholder="예: 남프랑스 + 스위스, 북유럽 3개국 등" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-900 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">예상 출발 시기 및 기간 *</label>
+                            <input type="text" required placeholder="예: 2027년 5월 중순 / 약 10일 일정" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-900 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">예상 인원 및 구성 *</label>
+                            <input type="text" required placeholder="예: 성인 6명 (부부 3쌍) 또는 부모님 동반 4인 가족" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-900 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">선호 숙소 등급</label>
+                            <select class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-900 focus:outline-none bg-white">
+                                <option>시내 중심 정규 4성급 호텔 (추천)</option>
+                                <option>시내 중심 5성급 럭셔리 / 부티크 호텔</option>
+                                <option>가성비 좋은 깔끔한 시내 3~4성급 혼합</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">신청자 성함 *</label>
+                            <input type="text" required placeholder="홍길동" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-900 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2">연락처 *</label>
+                            <input type="tel" required placeholder="010-1234-5678" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-900 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">꼭 방문하고 싶은 도시나 특별한 요청사항</label>
+                        <textarea rows="4" placeholder="원하시는 테마(미식, 와이너리, 트레킹, 미술관 등)나 항공 좌석(비즈니스석 희망 등)에 대해 자유롭게 적어주세요." class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:border-indigo-900 focus:outline-none"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white font-bold py-4 rounded-xl shadow-md transition text-base">
+                        무료 1:1 맞춤 일정 및 견적 신청하기
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <!-- =====================================================================
+         [VIEW 4] 생생 여행후기 전체보기 페이지 (REVIEWS)
+    ===================================================================== -->
+    <div id="view-reviews" class="page-view hidden fade-in flex-1">
+        <section class="bg-slate-900 text-white py-14">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <span class="text-xs font-bold tracking-widest text-amber-400 uppercase">REAL TRAVELER STORIES</span>
+                <h1 class="text-3xl sm:text-4xl font-bold mt-2 mb-3">다녀오신 분들의 100% 실제 여행후기</h1>
+                <p class="text-slate-300 text-sm sm:text-base">소수 정예 · NO 쇼핑 · 시내 중심 호텔의 가치를 직접 경험한 고객님들의 솔직한 기록입니다.</p>
+            </div>
+        </section>
+
+        <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+            <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <span class="bg-indigo-50 text-indigo-900 text-xs font-bold px-3 py-1 rounded-full">남프랑스 예술과 낭만 10일</span>
+                    <span class="text-xs text-slate-400">2026년 5월 출발팀 · 김OO 고객님</span>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">"혼자 떠난 유럽 여행, 패키지인데도 자유여행 같은 여유로움이 최고였습니다"</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    일반 대형 패키지는 아침 6시에 깨워서 쇼핑센터 3~4곳을 돌며 기운을 다 빼놓는데, 색다른여행사는 정말 이름처럼 색달랐습니다. 14명 소수 인원이라 전용 밴으로 이동할 때도 쾌적했고, 무엇보다 아를과 니스 호텔이 시내 한복판에 있어서 저녁마다 골목 노천카페에서 와인 한잔하는 낭만을 마음껏 누렸습니다.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <span class="bg-amber-50 text-amber-900 text-xs font-bold px-3 py-1 rounded-full">남미 핵심 + 파타고니아 대자연 27일</span>
+                    <span class="text-xs text-slate-400">2026년 2월 출발팀 · 이OO 고객님</span>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">"인생 버킷리스트였던 마추픽추와 우유니, 파타고니아를 가장 안전하고 품격 있게 완주했습니다"</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    27일이라는 긴 일정이라 출발 전에는 걱정이 앞섰지만, 고산지대 적응을 고려한 세심한 동선과 현지 국내선 항공 연결 덕분에 체력 소모를 크게 줄일 수 있었습니다. 베테랑 인솔자님이 현지 맛집 예약부터 사진 촬영까지 세심하게 챙겨주셔서 평생 잊지 못할 추억을 남겼습니다.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <span class="bg-emerald-50 text-emerald-900 text-xs font-bold px-3 py-1 rounded-full">아이슬란드 링로드 완전 일주 10일</span>
+                    <span class="text-xs text-slate-400">2026년 10월 출발팀 · 최OO 고객님</span>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">"소규모 밴 투어의 진가! 오로라 헌팅부터 빙하 트레킹까지 완벽했던 10일"</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    날씨 변화가 심한 아이슬란드에서 인솔자님과 현지 드라이버가 실시간 오로라 지수를 체크해 밤늦게 뷰포인트로 이동해 주신 덕분에 머리 위로 쏟아지는 오로라를 두 번이나 만났습니다. 추가 옵션 비용 요구가 전혀 없어 여행 내내 마음이 편했습니다.
+                </p>
+            </div>
+
+            <div class="text-center pt-4">
+                <button onclick="navigateTo('home')" class="bg-indigo-900 hover:bg-indigo-800 text-white font-bold px-6 py-3 rounded-xl transition">
+                    메인 페이지에서 여행 상품 보기
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- 투명 정보 고지 푸터 -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-10 border-t border-slate-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+            <div class="flex flex-wrap gap-4 text-slate-300 font-medium pb-4 border-b border-slate-800">
+                <button onclick="navigateTo('home')" class="hover:text-white">홈으로</button>
+                <button onclick="navigateTo('custom')" class="hover:text-white">프라이빗 맞춤여행</button>
+                <button onclick="navigateTo('reviews')" class="hover:text-white">생생 여행후기</button>
+                <a href="#" onclick="openModal('inquiryModal'); return false;" class="hover:text-white">1:1 고객문의</a>
+            </div>
+            <div class="space-y-1.5 leading-relaxed">
+                <p class="text-slate-300 font-semibold">(주)색다른여행사 | 서울특별시 은평구 은평로 147 미주빌딩 4층</p>
+                <p>대표번호: 02-359-8200 | 이메일: uniquetravel2016@naver.com | 사업자등록번호: 741-87-00359</p>
+                <p>관광사업자등록번호: 제 2018-4호(일반여행업) | 영업보증보험 6,500만 원 및 기획여행보증보험 2억 원 가입</p>
+                <p class="pt-2 text-slate-500">Copyright © UNIQUE TRAVEL Inc. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 가예약 신청 모달 -->
+    <div id="bookingModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-lg font-bold text-slate-900">소수정예 여행 가예약 신청</h3>
+                <button onclick="closeModal('bookingModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+            </div>
+            <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg mb-4">
+                신청서를 접수하시면 담당 전문 인솔자가 잔여 좌석 및 항공 스케줄 확인 후 <strong>해피콜 안내</strong>를 드립니다. (선결제 없음)
+            </p>
+            <form onsubmit="submitForm(event, 'bookingModal', '가예약 신청이 접수되었습니다. 담당자가 곧 연락드리겠습니다.')" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">선택 상품 및 출발일</label>
+                    <input type="text" id="modal-summary" readonly class="w-full bg-indigo-50 text-indigo-900 font-semibold text-xs px-3 py-2.5 rounded-lg border border-indigo-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">예약자 성함 *</label>
+                    <input type="text" required placeholder="홍길동" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-indigo-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">연락처 *</label>
+                    <input type="tel" required placeholder="010-1234-5678" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-indigo-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">요청사항</label>
+                    <textarea rows="2" placeholder="싱글룸 희망 여부 등 궁금한 점을 적어주세요." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-indigo-900 focus:outline-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white font-bold py-3 rounded-xl transition mt-2">
+                    가예약 접수 완료하기
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1:1 상담 문의 모달 -->
+    <div id="inquiryModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-lg font-bold text-slate-900">1:1 맞춤 여행 상담 문의</h3>
+                <button onclick="closeModal('inquiryModal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+            </div>
+            <form onsubmit="submitForm(event, 'inquiryModal', '상담 문의가 정상 등록되었습니다. 빠른 시일 내에 답변드리겠습니다.')" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">성함 / 연락처 *</label>
+                    <input type="text" required placeholder="예: 김민수 / 010-0000-0000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-indigo-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">문의 내용 *</label>
+                    <textarea rows="3" required placeholder="관심 있는 여행지, 희망 출발 시기, 인원을 남겨주세요." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-indigo-900 focus:outline-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-xl transition mt-2">
+                    상담 신청하기
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 알림 토스트 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-6 py-3.5 rounded-full shadow-xl z-50 hidden flex items-center space-x-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">처리되었습니다.</span>
+    </div>
+
+    <script>
+        // 상품 데이터베이스 (메인 카드 및 상세 페이지 동적 연동)
+        const products = [
+            {
+                id: 'south-france',
+                category: '유럽',
+                regionLabel: '지중해 / 남유럽',
+                badge: '출발확정 · 잔여 3석',
+                title: '남프랑스 예술과 낭만 10일',
+                subtitle: '빛과 예술이 머무는 프로방스 & 코트다쥐르 완전 일주',
+                cities: '마르세유 · 액상프로방스 · 아를 · 아비뇽 · 레보드프로방스 · 베르동협곡 · 생폴드방스 · 에제 · 니스',
+                tags: ['#고흐의발자취', '#지중해휴양', '#니스3연박'],
+                price: 5490000,
+                mainImg: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80',
+                subImg1: 'https://images.unsplash.com/photo-1504609773096-104ff2c73ba4?auto=format&fit=crop&w=600&q=80',
+                subImg2: 'https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=600&q=80',
+                dates: [
+                    '2027.04.15 (목) ~ 04.24 (토)|출발확정 (잔여 3석)',
+                    '2027.05.06 (목) ~ 05.15 (토)|출발확정 (잔여 5석)',
+                    '2027.06.10 (목) ~ 06.19 (토)|모객중 (잔여 9석)'
+                ],
+                highlights: [
+                    { icon: 'fa-train-subway', title: 'TGV 고속열차 + 전용 밴', desc: '긴 버스 이동 대신 TGV를 탑승하고, 프로방스 중세 돌담 마을 앞까지 소형 전용 차량으로 쾌적하게 이동합니다.' },
+                    { icon: 'fa-hotel', title: '시내 최중심 엄선 호텔', desc: '아를 구시가지와 니스 해변 중심부 4성급 호텔(3연박)에 머물며 저녁 산책의 낭만을 즐깁니다.' },
+                    { icon: 'fa-mug-hot', title: '매일 오후 2~3시간 자유시간', desc: '핵심 명소 해설 후 노천카페에서 에스프레소 한 잔의 여유를 즐길 수 있는 자유시간을 보장합니다.' },
+                    { icon: 'fa-utensils', title: '엄선된 프로방스 로컬 미식', desc: '마르세유 정통 부야베스와 지중해 해산물 등 현지인이 찾는 레스토랑 특식을 포함했습니다.' }
+                ],
+                itinerary: [
+                    { day: '1~2일차', route: '인천 → 파리 → 마르세유 · 액상프로방스', desc: '마르세유 구항구 및 노트르담 성당 조망 후 세잔의 고향 액상프로방스 미라보 거리 산책 및 자유시간' },
+                    { day: '3~4일차', route: '고르드 · 루시옹 → 아비뇽 · 아를', desc: '프로방스 절벽 마을 탐방, 빛의 채석장 관람 및 고흐의 발자취가 깃든 아를 구시가지 야경 산책' },
+                    { day: '5~8일차', route: '베르동 협곡 → 생폴드방스 · 에제 · 니스', desc: '에메랄드빛 베르동 협곡 드라이브 후 샤갈의 마을 생폴드방스, 에제 정원 관람 및 니스 3연박 휴양' },
+                    { day: '9~10일차', route: '니스 → 파리 → 인천 도착', desc: '니스 공항 출발, 파리 경유 후 인천국제공항 오전 도착' }
+                ]
+            },
+            {
+                id: 'patagonia',
+                category: '아메리카',
+                regionLabel: '아메리카 / 남미',
+                badge: '인기급상승 · 모객중',
+                title: '남미 핵심 + 파타고니아 대자연 27일',
+                subtitle: '페루·볼리비아·칠레·아르헨티나·브라질 5개국 버킷리스트 완주',
+                cities: '리마 · 쿠스코 · 마추픽추 · 우유니 소금사막 · 토레스 델 파이네 · 페리토 모레노 빙하 · 부에노스아이레스 · 이과수 폭포',
+                tags: ['#인생버킷리스트', '#국내선항공연결', '#소수정예완주'],
+                price: 14900000,
+                mainImg: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1200&q=80',
+                subImg1: 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=600&q=80',
+                subImg2: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80',
+                dates: [
+                    '2027.02.11 (목) ~ 03.09 (화)|출발확정 (잔여 4석)',
+                    '2027.11.04 (목) ~ 11.30 (화)|모객중 (잔여 10석)'
+                ],
+                highlights: [
+                    { icon: 'fa-plane', title: '장거리 피로를 줄이는 국내선 항공', desc: '광활한 남미 대륙의 이동 시간을 최소화하기 위해 주요 구간 국내선 항공편을 적극 활용합니다.' },
+                    { icon: 'fa-mountain-sun', title: '남미 5개국 하이라이트 총망라', desc: '마추픽추, 우유니 별빛 투어, 파타고니아 트레킹, 이과수 양국 폭포까지 빠짐없이 담았습니다.' },
+                    { icon: 'fa-heart-pulse', title: '고산병 예방 맞춤 일정 설계', desc: '낮은 지대부터 서서히 고도를 높이는 과학적인 동선으로 안전하고 쾌적한 여행을 돕습니다.' },
+                    { icon: 'fa-user-shield', title: '남미 전문 베테랑 인솔자 동행', desc: '출발부터 귀국까지 남미 경험이 풍부한 전문 인솔자가 전 일정 밀착 케어합니다.' }
+                ],
+                itinerary: [
+                    { day: '1~7일차', route: '인천 → 페루 (리마 · 쿠스코 · 성스러운 계곡 · 마추픽추)', desc: '잉카 제국의 심장 쿠스코 시내 투어 및 잃어버린 공중도시 마추픽추 심층 관람' },
+                    { day: '8~13일차', route: '볼리비아 (라파스 · 우유니 소금사막 2박)', desc: '세계 최대 소금사막 우유니의 일출·일몰 및 쏟아지는 은하수 별빛 투어' },
+                    { day: '14~21일차', route: '칠레 & 아르헨티나 파타고니아 (토레스 델 파이네 · 엘칼라파테)', desc: '파타고니아 핵심 뷰포인트 하이킹 및 거대한 페리토 모레노 빙하 보트 투어' },
+                    { day: '22~27일차', route: '부에노스아이레스 · 이과수 폭포 → 인천', desc: '탱고의 본고장 부에노스아이레스 및 브라질·아르헨티나 양면 이과수 폭포 관람 후 귀국' }
+                ]
+            },
+            {
+                id: 'sicily',
+                category: '유럽',
+                regionLabel: '지중해 / 남유럽',
+                badge: '출발확정 · 잔여 4석',
+                title: '시칠리아 섬 일주 10일',
+                subtitle: '지중해의 보석, 고대 신전과 와이너리를 품은 느린 미식 여행',
+                cities: '팔레르모 · 에리체 · 마르살라 · 아그리젠토 · 라구사 · 시라쿠사 · 타오르미나 · 체팔루',
+                tags: ['#지중해의보석', '#와이너리투어', '#시네마천국'],
+                price: 5690000,
+                mainImg: 'https://images.unsplash.com/photo-1523365280197-f1783db9fe62?auto=format&fit=crop&w=1200&q=80',
+                subImg1: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=600&q=80',
+                subImg2: 'https://images.unsplash.com/photo-1534445867742-43195f401b6c?auto=format&fit=crop&w=600&q=80',
+                dates: [
+                    '2027.04.22 (목) ~ 05.01 (토)|출발확정 (잔여 4석)',
+                    '2027.05.20 (목) ~ 05.29 (토)|모객중 (잔여 8석)'
+                ],
+                highlights: [
+                    { icon: 'fa-wine-glass', title: '시칠리아 전통 와이너리 시음', desc: '에트나 화산 토양과 마르살라 지역의 유서 깊은 와이너리를 방문해 로컬 와인과 미식을 즐깁니다.' },
+                    { icon: 'fa-van-shuttle', title: '소형 밴으로 오르는 절벽 마을', desc: '대형 버스가 진입할 수 없는 천상의 요새 에리체와 바로크 도시 라구사 골목까지 편하게 이동합니다.' },
+                    { icon: 'fa-landmark', title: '그리스·로마 고대 유적 탐방', desc: '아그리젠토 신전의 계곡과 타오르미나 고대 그리스 극장에서 지중해 절경을 마주합니다.' },
+                    { icon: 'fa-umbrella-beach', title: '타오르미나 & 체팔루 여유 휴양', desc: '영화 시네마 천국의 배경지 체팔루 해변과 타오르미나 중심가에서 여유로운 자유시간을 보냅니다.' }
+                ],
+                itinerary: [
+                    { day: '1~3일차', route: '인천 → 로마 → 팔레르모 · 체팔루 · 에리체', desc: '시칠리아 주도 팔레르모 문화유산 탐방 및 해안 마을 체팔루, 절벽 요새 에리체 산책' },
+                    { day: '4~6일차', route: '마르살라 와이너리 → 아그리젠토 → 라구사 · 시라쿠사', desc: '와이너리 시음 후 신전의 계곡 관람, 바로크 도시 라구사와 오르티지아 섬 산책' },
+                    { day: '7~8일차', route: '에트나 화산 → 타오르미나 2연박', desc: '유럽 최대 활화산 에트나 조망 및 지중해의 진주 타오르미나 고대 극장과 자유시간' },
+                    { day: '9~10일차', route: '카타니아 → 로마 → 인천 도착', desc: '카타니아 공항 출발, 로마 경유 후 인천국제공항 도착' }
+                ]
+            },
+            {
+                id: 'iceland',
+                category: '북유럽',
+                regionLabel: '북유럽 / 아이슬란드',
+                badge: '소규모밴투어 · 모객중',
+                title: '아이슬란드 링로드 완전 일주 10일',
+                subtitle: '불과 얼음의 땅, 골든서클부터 요쿨살론 빙하호수까지',
+                cities: '레이캬비크 · 골든서클 · 스코가포스 · 요쿨살론 빙하호수 · 동부피오르드 · 아쿠레이리 · 스나이펠스네스',
+                tags: ['#오로라헌팅', '#블루라군온천', '#링로드일주'],
+                price: 7290000,
+                mainImg: 'https://images.unsplash.com/photo-1504829857797-ddff29c27927?auto=format&fit=crop&w=1200&q=80',
+                subImg1: 'https://images.unsplash.com/photo-1476610182048-b716b8518aae?auto=format&fit=crop&w=600&q=80',
+                subImg2: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=600&q=80',
+                dates: [
+                    '2027.03.11 (목) ~ 03.20 (토)|출발확정 (잔여 2석)',
+                    '2027.09.23 (목) ~ 10.02 (토)|모객중 (잔여 7석)'
+                ],
+                highlights: [
+                    { icon: 'fa-wand-magic-sparkles', title: '전문 인솔자 동행 오로라 헌팅', desc: '맑은 밤하늘과 태양풍 지수를 실시간으로 분석하여 최적의 오로라 관측 포인트로 안내합니다.' },
+                    { icon: 'fa-hot-tub-person', title: '블루라군 지열 온천 체험 포함', desc: '아이슬란드를 대표하는 에메랄드빛 노천 온천 블루라군 입장권을 기본 포함했습니다.' },
+                    { icon: 'fa-road', title: '1번 국도(링로드) 완전 일주', desc: '남부 해안 폭포와 빙하호수뿐만 아니라 동부 피오르드와 북부 대자연까지 섬 전체를 일주합니다.' },
+                    { icon: 'fa-users', title: '최대 14명 소규모 전용 밴', desc: '기동성이 뛰어난 소규모 전용 차량으로 대자연 속 숨은 뷰포인트까지 안전하게 이동합니다.' }
+                ],
+                itinerary: [
+                    { day: '1~3일차', route: '인천 → 레이캬비크 · 골든서클 · 남부해안', desc: '싱벨리어 국립공원, 게이시르 간헐천, 굴포스 폭포 및 검은 모래 해변 레이니스퍄라' },
+                    { day: '4~6일차', route: '요쿨살론 빙하호수 · 동부피오르드 · 미바튼', desc: '다이아몬드 해변 빙하 감상 및 신비로운 화산 지대 미바튼 온천 지대 탐방' },
+                    { day: '7~8일차', route: '아쿠레이리 · 스나이펠스네스 반도 · 레이캬비크', desc: '아이슬란드의 축소판 스나이펠스네스 반도 드라이브 및 수도 레이캬비크 시내 자유시간' },
+                    { day: '9~10일차', route: '블루라군 온천 → 케플라비크 공항 → 인천', desc: '블루라군 온천 휴식 후 귀국편 탑승, 다음 날 인천 도착' }
+                ]
+            },
+            {
+                id: 'portugal-spain',
+                category: '유럽',
+                regionLabel: '지중해 / 남유럽',
+                badge: '출발확정 · 잔여 5석',
+                title: '포르투갈 + 북스페인 감성 11일',
+                subtitle: '대서양의 낭만 포르투부터 미식 도시 산세바스티안까지',
+                cities: '리스본 · 신트라 · 오비두스 · 포르투 · 산티아고 데 콤포스텔라 · 빌바오 · 산세바스티안',
+                tags: ['#포트와인야경', '#구겐하임미술관', '#핀초스미식'],
+                price: 5390000,
+                mainImg: 'https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=1200&q=80',
+                subImg1: 'https://images.unsplash.com/photo-1513735492246-483525079686?auto=format&fit=crop&w=600&q=80',
+                subImg2: 'https://images.unsplash.com/photo-1543783207-ec64e4d95325?auto=format&fit=crop&w=600&q=80',
+                dates: [
+                    '2027.04.29 (목) ~ 05.09 (일)|출발확정 (잔여 5석)',
+                    '2027.06.03 (목) ~ 06.13 (일)|모객중 (잔여 11석)'
+                ],
+                highlights: [
+                    { icon: 'fa-city', title: '리스본 & 포르투 중심부 숙박', desc: '도우루 강변의 황홀한 야경과 트램이 다니는 리스본 언덕 골목을 걸어서 여행합니다.' },
+                    { icon: 'fa-palette', title: '빌바오 구겐하임 미술관 관람', desc: '현대 건축의 걸작 빌바오 구겐하임 미술관 내부 관람과 예술 도시 산책을 즐길 수 있습니다.' },
+                    { icon: 'fa-champagne-glasses', title: '미식의 성지 산세바스티안', desc: '세계 최고 수준의 미식 도시 산세바스티안 구시가지에서 타파스와 핀초스 투어를 경험합니다.' },
+                    { icon: 'fa-person-hiking', title: '산티아고 순례길 핵심 구간 체험', desc: '순례자들의 종착지 산티아고 데 콤포스텔라 대성당과 순례길 마지막 구간 가벼운 트레킹을 포함했습니다.' }
+                ],
+                itinerary: [
+                    { day: '1~3일차', route: '인천 → 리스본 · 신트라 · 호카곶 · 오비두스', desc: '유라시아 대륙 최서단 호카곶 조망 및 동화 같은 성곽 마을 오비두스 산책' },
+                    { day: '4~6일차', route: '포르투 2연박 · 산티아고 데 콤포스텔라', desc: '포르투 포트와인 와이너리 투어, 동루이스 다리 야경 및 산티아고 대성당 방문' },
+                    { day: '7~9일차', route: '오비에도 · 빌바오 · 산세바스티안 2연박', desc: '빌바오 구겐하임 미술관 관람 및 스페인 북부 해안 휴양 미식 도시 산세바스티안 자유시간' },
+                    { day: '10~11일차', route: '빌바오 → 마드리드/파리 경유 → 인천', desc: '귀국 항공편 탑승 후 다음 날 인천국제공항 도착' }
+                ]
+            },
+            {
+                id: 'nordic',
+                category: '북유럽',
+                regionLabel: '북유럽 / 스칸디나비아',
+                badge: '여름시즌오픈 · 모객중',
+                title: '북유럽 4개국 피오르드 12일',
+                subtitle: '덴마크·노르웨이·스웨덴·핀란드 대자연과 북유럽 디자인의 만남',
+                cities: '코펜하겐 · 베르겐 · 송네피오르드 · 플롬 산악열차 · 오슬로 · 스톡홀름 · 헬싱키',
+                tags: ['#3대피오르드', '#북유럽디자인', '#실자라인크루즈'],
+                price: 6890000,
+                mainImg: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=80',
+                subImg1: 'https://images.unsplash.com/photo-1507272931001-fc06c17e4f43?auto=format&fit=crop&w=600&q=80',
+                subImg2: 'https://images.unsplash.com/photo-1509356843151-3e7d96241e11?auto=format&fit=crop&w=600&q=80',
+                dates: [
+                    '2027.06.17 (목) ~ 06.28 (월)|모객중 (잔여 6석)',
+                    '2027.07.15 (목) ~ 07.26 (월)|모객중 (잔여 10석)'
+                ],
+                highlights: [
+                    { icon: 'fa-water', title: '노르웨이 핵심 피오르드 크루즈', desc: '세계에서 가장 길고 깊은 송네피오르드 유람선과 절경의 플롬 산악열차를 탑승합니다.' },
+                    { icon: 'fa-ship', title: '발트해 럭셔리 크루즈 오션뷰 선실', desc: '스톡홀름에서 헬싱키로 이동하는 실자라인 크루즈에서 편안한 바다 전망 선실을 제공합니다.' },
+                    { icon: 'fa-compass-drafting', title: '북유럽 4개국 수도 시내 중심 숙박', desc: '코펜하겐 뉘하운 운하, 스톡홀름 감라스탄 구시가지를 도보로 여유롭게 산책합니다.' },
+                    { icon: 'fa-ban', title: '쇼핑센터 강요 없는 순수 자연 투어', desc: '북유럽의 맑은 공기와 숲, 호수를 온전히 느낄 수 있도록 불필요한 쇼핑 일정을 배제했습니다.' }
+                ],
+                itinerary: [
+                    { day: '1~3일차', route: '인천 → 코펜하겐 · 베르겐', desc: '안데르센의 도시 코펜하겐 뉘하운 항구 산책 후 피오르드의 관문 베르겐 이동' },
+                    { day: '4~6일차', route: '송네피오르드 · 플롬 · 게이랑에르 · 오슬로', desc: '노르웨이 대자연 피오르드 유람선 및 절벽 도로 드라이브 후 수도 오슬로 도착' },
+                    { day: '7~9일차', route: '오슬로 → 스톡홀름 · 실자라인 크루즈', desc: '북유럽의 베네치아 스톡홀름 시내 투어 및 발트해 크루즈 탑승 선상 1박' },
+                    { day: '10~12일차', route: '헬싱키 → 인천 도착', desc: '핀란드 디자인 디스트릭트 자유 산책 후 헬싱키 직항편으로 인천 귀국' }
+                ]
+            }
+        ];
+
+        let currentProduct = products[0];
+        let personCount = 2;
+
+        // 페이지 전환 함수 (홈 / 상세 / 맞춤여행 / 후기)
+        function navigateTo(viewName) {
+            document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            
+            // 상단 네비게이션 활성화 스타일 초기화
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-indigo-900', 'font-bold', 'border-b-2', 'border-indigo-900');
+            });
+
+            if (viewName === 'home') {
+                const homeBtn = document.getElementById('nav-home');
+                if (homeBtn) homeBtn.classList.add('text-indigo-900', 'font-bold', 'border-b-2', 'border-indigo-900');
+            } else if (viewName === 'custom') {
+                const customBtn = document.getElementById('nav-custom');
+                if (customBtn) customBtn.classList.add('font-bold', 'border-b-2', 'border-amber-700');
+            } else if (viewName === 'reviews') {
+                const revBtn = document.getElementById('nav-reviews');
+                if (revBtn) revBtn.classList.add('text-indigo-900', 'font-bold', 'border-b-2', 'border-indigo-900');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 상단 메뉴에서 지역 선택 시 홈으로 이동 후 해당 지역 필터링
+        function filterAndGoHome(category) {
+            navigateTo('home');
+            filterProducts(category);
+            const showcase = document.getElementById('product-showcase');
+            if (showcase) {
+                setTimeout(() => showcase.scrollIntoView({ behavior: 'smooth' }), 100);
+            }
+        }
+
+        // 메인 페이지 상품 카드 렌더링
+        function renderProducts(filter = 'ALL') {
+            const grid = document.getElementById('product-grid');
+            const filtered = filter === 'ALL' ? products : products.filter(p => p.category === filter);
+
+            grid.innerHTML = filtered.map(p => `
+                <article onclick="openProductDetail('${p.id}')" class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition duration-300 cursor-pointer flex flex-col group">
+                    <div class="relative h-56 bg-slate-200 overflow-hidden">
+                        <img src="${p.mainImg}" onerror="this.src='https://placehold.co/800x500/1e293b/ffffff?text=${encodeURIComponent(p.title)}'" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        <span class="absolute top-3 left-3 bg-indigo-900/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full">
+                            ${p.badge}
+                        </span>
+                        <span class="absolute bottom-3 right-3 bg-black/65 text-white text-[11px] font-medium px-2.5 py-1 rounded">
+                            ${p.regionLabel}
+                        </span>
+                    </div>
+                    <div class="p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap gap-1.5 mb-2.5">
+                                ${p.tags.map(t => `<span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">${t}</span>`).join('')}
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900 group-hover:text-indigo-900 transition mb-2">${p.title}</h3>
+                            <p class="text-xs text-slate-500 leading-relaxed line-clamp-2 mb-4">
+                                <i class="fa-solid fa-location-dot text-amber-600 mr-1"></i>${p.cities}
+                            </p>
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] text-slate-400 block">1인 상품가 (유류할증료 포함)</span>
+                                <span class="text-lg font-bold text-slate-900">${p.price.toLocaleString('ko-KR')}원~</span>
+                            </div>
+                            <span class="text-xs font-bold text-indigo-900 bg-indigo-50 group-hover:bg-indigo-900 group-hover:text-white px-3.5 py-2 rounded-lg transition">
+                                일정표 보기 <i class="fa-solid fa-chevron-right ml-1 text-[10px]"></i>
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // 지역 필터 버튼 스타일 및 리스트 업데이트
+        function filterProducts(category) {
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                btn.classList.remove('bg-indigo-900', 'text-white');
+                btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+            });
+            const activeBtn = Array.from(document.querySelectorAll('.filter-chip')).find(b => {
+                if (category === 'ALL') return b.textContent.includes('전체');
+                return b.textContent.includes(category);
+            });
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+                activeBtn.classList.add('bg-indigo-900', 'text-white');
+            }
+            renderProducts(category);
+        }
+
+        // 특정 상품 상세 페이지 열기
+        function openProductDetail(productId) {
+            const found = products.find(p => p.id === productId);
+            if (!found) return;
+            currentProduct = found;
+            personCount = 2;
+
+            document.getElementById('detail-region').textContent = found.regionLabel;
+            document.getElementById('detail-breadcrumb-title').textContent = found.title;
+            document.getElementById('detail-title').textContent = `${found.title} — ${found.subtitle}`;
+            document.getElementById('detail-cities').textContent = found.cities;
+            
+            document.getElementById('detail-main-img').src = found.mainImg;
+            document.getElementById('detail-sub-img1').src = found.subImg1;
+            document.getElementById('detail-sub-img2').src = found.subImg2;
+
+            // 핵심 포인트 렌더링
+            document.getElementById('detail-highlights').innerHTML = found.highlights.map(h => `
+                <div class="p-5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-900 flex items-center justify-center text-lg mb-3">
+                        <i class="fa-solid ${h.icon}"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base mb-1.5">${h.title}</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">${h.desc}</p>
+                </div>
+            `).join('');
+
+            // 일정표 렌더링
+            document.getElementById('detail-itinerary').innerHTML = found.itinerary.map(item => `
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <div class="bg-slate-50 px-5 py-3 flex items-center space-x-3 border-b border-slate-200">
+                        <span class="bg-indigo-900 text-white text-xs font-bold px-2.5 py-1 rounded">${item.day}</span>
+                        <span class="font-bold text-slate-900 text-sm sm:text-base">${item.route}</span>
+                    </div>
+                    <div class="p-4 sm:p-5 text-sm text-slate-700 leading-relaxed">
+                        • ${item.desc}
+                    </div>
+                </div>
+            `).join('');
+
+            // 가격 및 출발일 드롭다운 초기화
+            document.getElementById('detail-price-display').textContent = found.price.toLocaleString('ko-KR');
+            document.getElementById('person-count').textContent = personCount;
+            document.getElementById('total-price').textContent = (found.price * personCount).toLocaleString('ko-KR') + '원';
+
+            const dateSelect = document.getElementById('departure-date');
+            dateSelect.innerHTML = found.dates.map(d => {
+                const [datePart, statusPart] = d.split('|');
+                return `<option value="${d}">${datePart} - ${statusPart}</option>`;
+            }).join('');
+            updateStatus();
+
+            navigateTo('detail');
+        }
+
+        function updateStatus() {
+            const select = document.getElementById('departure-date');
+            if (!select.value) return;
+            const [, status] = select.value.split('|');
+            const badge = document.getElementById('status-badge');
+            badge.textContent = status;
+            badge.className = status.includes('출발확정') 
+                ? 'bg-indigo-900 text-white px-2.5 py-1 rounded-full font-bold'
+                : 'bg-amber-600 text-white px-2.5 py-1 rounded-full font-bold';
+        }
+
+        function changeCount(delta) {
+            const next = personCount + delta;
+            if (next >= 1 && next <= 16) {
+                personCount = next;
+                document.getElementById('person-count').textContent = personCount;
+                document.getElementById('total-price').textContent = (currentProduct.price * personCount).toLocaleString('ko-KR') + '원';
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function openModal(modalId) {
+            if (modalId === 'bookingModal') {
+                const select = document.getElementById('departure-date');
+                const dateText = select.options[select.selectedIndex]?.text.split(' - ')[0] || '';
+                document.getElementById('modal-summary').value = `${currentProduct.title} | ${dateText} | 성인 ${personCount}명`;
+            }
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function submitForm(event, modalId, msg) {
+            event.preventDefault();
+            closeModal(modalId);
+            showToast(msg);
+        }
+
+        function submitCustomPageForm(event) {
+            event.preventDefault();
+            event.target.reset();
+            showToast('프라이빗 맞춤여행 견적 신청이 완료되었습니다. 전문 기획자가 연락드리겠습니다.');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3800);
+        }
+
+        // 초기 실행 시 메인 페이지 상품 카드 렌더링
+        window.addEventListener('DOMContentLoaded', () => {
+            renderProducts('ALL');
+        });
+    </script>
+</body>
+</html>
