@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2. 바이브코딩 결과물 | B2B SaaS 연차 관리 시스템 (LeaveFlow)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM 18 CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Pretendard & Inter Fonts -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* 클릭 즉각 반응형 버튼 애니메이션 */
+        .btn-press {
+            transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-press:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+        /* 토스트 등장 애니메이션 */
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-anim {
+            animation: toastSlideIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-600 selection:text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect, useRef } = React;
+
+        // Lucide 아이콘 래퍼 컴포넌트
+        function Icon({ name, className = "w-4 h-4", ...props }) {
+            const containerRef = useRef(null);
+            useEffect(() => {
+                if (containerRef.current && window.lucide) {
+                    containerRef.current.innerHTML = `<i data-lucide="${name}" class="${className}"></i>`;
+                    window.lucide.createIcons({ root: containerRef.current });
+                }
+            }, [name, className]);
+            return <span ref={containerRef} className="inline-flex items-center justify-center shrink-0" {...props} />;
+        }
+
+        // 1. 초기 가상 직원 데이터 (총 8명)
+        const INITIAL_EMPLOYEES = [
+            { id: 'emp1', name: '김인사', department: '인사총무팀', position: '매니저', role: '인사총무팀', totalLeave: 18, usedLeave: 5, remainingLeave: 13 },
+            { id: 'emp2', name: '이개발', department: '개발팀', position: '팀장', role: '부서장', totalLeave: 20, usedLeave: 8.5, remainingLeave: 11.5 },
+            { id: 'emp3', name: '박프론트', department: '개발팀', position: '선임', role: '일반직원', totalLeave: 15, usedLeave: 3, remainingLeave: 12 },
+            { id: 'emp4', name: '최백엔드', department: '개발팀', position: '책임', role: '일반직원', totalLeave: 17, usedLeave: 10, remainingLeave: 7 },
+            { id: 'emp5', name: '정데이터', department: '개발팀', position: '주임', role: '일반직원', totalLeave: 12, usedLeave: 2, remainingLeave: 10 },
+            { id: 'emp6', name: '강마케', department: '마케팅팀', position: '팀장', role: '부서장', totalLeave: 19, usedLeave: 6, remainingLeave: 13 },
+            { id: 'emp7', name: '조콘텐', department: '마케팅팀', position: '대리', role: '일반직원', totalLeave: 15, usedLeave: 14, remainingLeave: 1 },
+            { id: 'emp8', name: '윤퍼포', department: '마케팅팀', position: '사원', role: '일반직원', totalLeave: 11, usedLeave: 0, remainingLeave: 11 },
+        ];
+
+        // 2. 초기 연차 신청/사용 내역 데이터 (각 직원별 현실적 이력 + 사용연차 정합성 유지)
+        const INITIAL_RECORDS = [
+            // 김인사 (사용 5일)
+            { id: 'rec-101', appliedAt: '2026-11-28', targetId: 'emp1', targetName: '김인사', department: '인사총무팀', type: '연차', startDate: '2026-12-11', endDate: '2026-12-11', days: 1, reason: '개인 가족 행사 참석', applicantId: 'emp1', applicantName: '김인사', isProxy: false, status: '사용예정' },
+            { id: 'rec-102', appliedAt: '2026-10-05', targetId: 'emp1', targetName: '김인사', department: '인사총무팀', type: '연차', startDate: '2026-10-12', endDate: '2026-10-15', days: 4, reason: '가을 정기 리프레시 휴가', applicantId: 'emp1', applicantName: '김인사', isProxy: false, status: '사용완료' },
+
+            // 이개발 (사용 8.5일)
+            { id: 'rec-103', appliedAt: '2026-11-25', targetId: 'emp2', targetName: '이개발', department: '개발팀', type: '오후반차', startDate: '2026-12-02', endDate: '2026-12-02', days: 0.5, reason: '치과 정기 진료 및 개인 용무', applicantId: 'emp2', applicantName: '이개발', isProxy: false, status: '사용예정' },
+            { id: 'rec-104', appliedAt: '2026-09-10', targetId: 'emp2', targetName: '이개발', department: '개발팀', type: '연차', startDate: '2026-09-21', endDate: '2026-09-25', days: 5, reason: '추석 연휴 연계 장기 휴가', applicantId: 'emp2', applicantName: '이개발', isProxy: false, status: '사용완료' },
+            { id: 'rec-105', appliedAt: '2026-07-01', targetId: 'emp2', targetName: '이개발', department: '개발팀', type: '연차', startDate: '2026-07-15', endDate: '2026-07-17', days: 3, reason: '하계 정기 휴양', applicantId: 'emp2', applicantName: '이개발', isProxy: false, status: '사용완료' },
+
+            // 박프론트 (사용 3일)
+            { id: 'rec-106', appliedAt: '2026-11-30', targetId: 'emp3', targetName: '박프론트', department: '개발팀', type: '연차', startDate: '2026-12-18', endDate: '2026-12-18', days: 1, reason: '연말 개인 재충전', applicantId: 'emp3', applicantName: '박프론트', isProxy: false, status: '승인대기' },
+            { id: 'rec-107', appliedAt: '2026-08-14', targetId: 'emp3', targetName: '박프론트', department: '개발팀', type: '연차', startDate: '2026-08-20', endDate: '2026-08-21', days: 2, reason: '하계 휴가 사용', applicantId: 'emp3', applicantName: '박프론트', isProxy: false, status: '사용완료' },
+
+            // 최백엔드 (사용 10일)
+            { id: 'rec-108', appliedAt: '2026-11-29', targetId: 'emp4', targetName: '최백엔드', department: '개발팀', type: '연차', startDate: '2026-12-02', endDate: '2026-12-03', days: 2, reason: '이사 정리 및 행정 처리', applicantId: 'emp2', applicantName: '이개발', isProxy: true, status: '사용예정' },
+            { id: 'rec-109', appliedAt: '2026-08-01', targetId: 'emp4', targetName: '최백엔드', department: '개발팀', type: '연차', startDate: '2026-08-10', endDate: '2026-08-14', days: 5, reason: '여름 가족 여행', applicantId: 'emp4', applicantName: '최백엔드', isProxy: false, status: '사용완료' },
+            { id: 'rec-110', appliedAt: '2026-05-02', targetId: 'emp4', targetName: '최백엔드', department: '개발팀', type: '연차', startDate: '2026-05-06', endDate: '2026-05-08', days: 3, reason: '가정의 달 휴식', applicantId: 'emp4', applicantName: '최백엔드', isProxy: false, status: '사용완료' },
+
+            // 정데이터 (사용 2일)
+            { id: 'rec-111', appliedAt: '2026-11-27', targetId: 'emp5', targetName: '정데이터', department: '개발팀', type: '오전반차', startDate: '2026-12-04', endDate: '2026-12-04', days: 0.5, reason: '은행 대출 서류 방문', applicantId: 'emp5', applicantName: '정데이터', isProxy: false, status: '승인대기' },
+            { id: 'rec-112', appliedAt: '2026-10-19', targetId: 'emp5', targetName: '정데이터', department: '개발팀', type: '오후반차', startDate: '2026-10-23', endDate: '2026-10-23', days: 0.5, reason: '건강검진 추가 검사', applicantId: 'emp5', applicantName: '정데이터', isProxy: false, status: '사용완료' },
+            { id: 'rec-113', appliedAt: '2026-07-22', targetId: 'emp5', targetName: '정데이터', department: '개발팀', type: '연차', startDate: '2026-07-31', endDate: '2026-07-31', days: 1, reason: '개인 휴식', applicantId: 'emp5', applicantName: '정데이터', isProxy: false, status: '사용완료' },
+
+            // 강마케 (사용 6일)
+            { id: 'rec-114', appliedAt: '2026-11-26', targetId: 'emp6', targetName: '강마케', department: '마케팅팀', type: '연차', startDate: '2026-12-24', endDate: '2026-12-24', days: 1, reason: '연말 가족 모임', applicantId: 'emp6', applicantName: '강마케', isProxy: false, status: '사용예정' },
+            { id: 'rec-115', appliedAt: '2026-08-03', targetId: 'emp6', targetName: '강마케', department: '마케팅팀', type: '연차', startDate: '2026-08-17', endDate: '2026-08-21', days: 5, reason: '하계 정기 휴가', applicantId: 'emp6', applicantName: '강마케', isProxy: false, status: '사용완료' },
+
+            // 조콘텐 (사용 14일)
+            { id: 'rec-116', appliedAt: '2026-11-20', targetId: 'emp7', targetName: '조콘텐', department: '마케팅팀', type: '연차', startDate: '2026-12-02', endDate: '2026-12-02', days: 1, reason: '개인 사유 (잔여 연차 소진)', applicantId: 'emp7', applicantName: '조콘텐', isProxy: false, status: '사용예정' },
+            { id: 'rec-117', appliedAt: '2026-09-01', targetId: 'emp7', targetName: '조콘텐', department: '마케팅팀', type: '연차', startDate: '2026-09-07', endDate: '2026-09-11', days: 5, reason: '해외 여행', applicantId: 'emp7', applicantName: '조콘텐', isProxy: false, status: '사용완료' },
+            { id: 'rec-118', appliedAt: '2026-06-05', targetId: 'emp7', targetName: '조콘텐', department: '마케팅팀', type: '연차', startDate: '2026-06-15', endDate: '2026-06-24', days: 8, reason: '장기 리프레시 휴가', applicantId: 'emp1', applicantName: '김인사', isProxy: true, status: '사용완료' },
+
+            // 윤퍼포 (사용 0일 - 과거 취소 건 1건 포함하여 빈 화면 방지 및 히스토리 제공)
+            { id: 'rec-119', appliedAt: '2026-11-15', targetId: 'emp8', targetName: '윤퍼포', department: '마케팅팀', type: '연차', startDate: '2026-11-27', endDate: '2026-11-27', days: 1, reason: '캠페인 런칭 일정 변경으로 인한 자진 취소', applicantId: 'emp8', applicantName: '윤퍼포', isProxy: false, status: '취소됨' }
+        ];
+
+        const TODAY_STR = '2026-12-02';
+
+        // 날짜 차이 계산 헬퍼 (주말 제외 영업일 또는 캘린더 일수 옵션 -> 캘린더 기준 최소 1일, 반차 0.5일)
+        function calculateLeaveDays(type, startDate, endDate) {
+            if (!startDate) return 0;
+            if (type === '오전반차' || type === '오후반차') {
+                return 0.5;
+            }
+            if (!endDate) return 1;
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) return 0;
+            if (end < start) return -1;
+            const diffTime = end.getTime() - start.getTime();
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+            return diffDays;
+        }
+
+        function App() {
+            const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
+            const [records, setRecords] = useState(INITIAL_RECORDS);
+            const [currentUserId, setCurrentUserId] = useState('emp1'); // 기본: 김인사 (인사총무팀 전체 관리자)
+
+            // 탭 및 필터 상태
+            const [activeTab, setActiveTab] = useState('status'); // 'status' | 'history'
+            const [deptFilter, setDeptFilter] = useState('전체');
+            const [searchQuery, setSearchQuery] = useState('');
+            const [statusFilter, setStatusFilter] = useState('전체');
+
+            // 모달 상태
+            const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+            const [cancelTargetRecord, setCancelTargetRecord] = useState(null);
+
+            // 연차 신청 폼 상태
+            const [formTargetId, setFormTargetId] = useState('emp1');
+            const [formType, setFormType] = useState('연차');
+            const [formStartDate, setFormStartDate] = useState('2026-12-10');
+            const [formEndDate, setFormEndDate] = useState('2026-12-10');
+            const [formReason, setFormReason] = useState('');
+            const [formError, setFormError] = useState('');
+
+            // 토스트 알림 상태
+            const [toasts, setToasts] = useState([]);
+
+            const addToast = (title, message, variant = 'success') => {
+                const id = Date.now() + Math.random();
+                setToasts(prev => [...prev, { id, title, message, variant }]);
+                setTimeout(() => {
+                    setToasts(prev => prev.filter(t => t.id !== id));
+                }, 3400);
+            };
+
+            // 현재 로그인 사용자 객체
+            const currentUser = useMemo(
+                () => employees.find(e => e.id === currentUserId) || employees[0],
+                [employees, currentUserId]
+            );
+
+            // 권한별 조회 가능 직원 목록
+            const visibleEmployees = useMemo(() => {
+                if (currentUser.role === '인사총무팀') {
+                    return employees;
+                }
+                if (currentUser.role === '부서장') {
+                    return employees.filter(e => e.department === currentUser.department);
+                }
+                return employees.filter(e => e.id === currentUser.id);
+            }, [employees, currentUser]);
+
+            // 권한별 대리 신청 가능 대상 목록
+            const applicableEmployees = useMemo(() => {
+                if (currentUser.role === '인사총무팀') return employees;
+                if (currentUser.role === '부서장') return employees.filter(e => e.department === currentUser.department);
+                return [currentUser];
+            }, [employees, currentUser]);
+
+            // 권한별 조회 가능 연차 내역 목록
+            const visibleRecords = useMemo(() => {
+                if (currentUser.role === '인사총무팀') {
+                    return records;
+                }
+                if (currentUser.role === '부서장') {
+                    return records.filter(r => r.department === currentUser.department);
+                }
+                return records.filter(r => r.targetId === currentUser.id);
+            }, [records, currentUser]);
+
+            // [탭 1] 필터/검색이 적용된 직원 목록
+            const filteredEmployees = useMemo(() => {
+                return visibleEmployees.filter(emp => {
+                    const matchDept = currentUser.role !== '인사총무팀' || deptFilter === '전체' || emp.department === deptFilter;
+                    const matchName = !searchQuery.trim() || emp.name.includes(searchQuery.trim()) || emp.position.includes(searchQuery.trim());
+                    return matchDept && matchName;
+                });
+            }, [visibleEmployees, currentUser.role, deptFilter, searchQuery]);
+
+            // [탭 2] 필터/검색이 적용된 연차 내역 목록
+            const filteredRecords = useMemo(() => {
+                return visibleRecords.filter(rec => {
+                    const matchDept = currentUser.role !== '인사총무팀' || deptFilter === '전체' || rec.department === deptFilter;
+                    const matchStatus = statusFilter === '전체' || rec.status === statusFilter;
+                    const matchSearch = !searchQuery.trim() || rec.targetName.includes(searchQuery.trim()) || rec.reason.includes(searchQuery.trim());
+                    return matchDept && matchStatus && matchSearch;
+                });
+            }, [visibleRecords, currentUser.role, deptFilter, statusFilter, searchQuery]);
+
+            // 관리자용 대시보드 집계 지표 (조회 가능 대상자 기준)
+            const scopeStats = useMemo(() => {
+                const totalAll = visibleEmployees.reduce((acc, e) => acc + e.totalLeave, 0);
+                const usedAll = visibleEmployees.reduce((acc, e) => acc + e.usedLeave, 0);
+                const avgBurnRate = totalAll > 0 ? Math.round((usedAll / totalAll) * 1000) / 10 : 0;
+
+                // 금일(2026-12-02) 휴가자
+                const todayOnLeave = visibleRecords.filter(r =>
+                    r.status !== '취소됨' && r.startDate <= TODAY_STR && r.endDate >= TODAY_STR
+                );
+
+                // 승인대기 건수
+                const pendingCount = visibleRecords.filter(r => r.status === '승인대기').length;
+
+                return { avgBurnRate, todayOnLeave, pendingCount };
+            }, [visibleEmployees, visibleRecords]);
+
+            // 사용자 전환 핸들러
+            const handleSwitchUser = (newUserId) => {
+                const target = employees.find(e => e.id === newUserId);
+                if (!target) return;
+                setCurrentUserId(newUserId);
+                setDeptFilter('전체');
+                setSearchQuery('');
+                setStatusFilter('전체');
+                addToast(
+                    `로그인 사용자 전환: ${target.name} (${target.role})`,
+                    `${target.department} · ${target.position} 권한으로 화면이 실시간 동기화되었습니다.`,
+                    'info'
+                );
+            };
+
+            // 연차 신청 모달 열기
+            const openApplyModal = () => {
+                setFormTargetId(currentUser.id);
+                setFormType('연차');
+                setFormStartDate('2026-12-10');
+                setFormEndDate('2026-12-10');
+                setFormReason('');
+                setFormError('');
+                setIsApplyModalOpen(true);
+            };
+
+            // 휴가 유형 변경 시 반차 종료일 자동 동기화
+            const handleTypeChange = (newType) => {
+                setFormType(newType);
+                setFormError('');
+                if (newType === '오전반차' || newType === '오후반차') {
+                    setFormEndDate(formStartDate);
+                }
+            };
+
+            // 시작일 변경 시 반차면 종료일 동기화, 연차면 종료일이 시작일보다 이전일 경우 보정
+            const handleStartDateChange = (newStart) => {
+                setFormStartDate(newStart);
+                setFormError('');
+                if (formType === '오전반차' || formType === '오후반차') {
+                    setFormEndDate(newStart);
+                } else if (formEndDate < newStart) {
+                    setFormEndDate(newStart);
+                }
+            };
+
+            // 선택된 신청 대상자 정보 & 차감 예정 일수
+            const selectedFormTarget = useMemo(
+                () => employees.find(e => e.id === formTargetId) || currentUser,
+                [employees, formTargetId, currentUser]
+            );
+
+            const calculatedDays = useMemo(
+                () => calculateLeaveDays(formType, formStartDate, formEndDate),
+                [formType, formStartDate, formEndDate]
+            );
+
+            const isProxyApply = selectedFormTarget.id !== currentUser.id;
+
+            // 연차 신청 제출 핸들러
+            const handleApplySubmit = (e) => {
+                e.preventDefault();
+                setFormError('');
+
+                if (!formStartDate || !formEndDate) {
+                    setFormError('휴가 시작일과 종료일을 정확히 선택해 주세요.');
+                    return;
+                }
+                if (calculatedDays <= 0) {
+                    setFormError('종료일은 시작일과 같거나 이후 날짜여야 합니다.');
+                    return;
+                }
+                if (calculatedDays > selectedFormTarget.remainingLeave) {
+                    setFormError(
+                        `잔여 연차가 부족합니다. (${selectedFormTarget.name}님의 잔여 연차: ${selectedFormTarget.remainingLeave}일 / 신청 일수: ${calculatedDays}일)`
+                    );
+                    return;
+                }
+                if (!formReason.trim()) {
+                    setFormError('연차 신청 사유를 입력해 주세요.');
+                    return;
+                }
+
+                // 1) 대상 직원 잔여 연차 즉시 차감 및 사용 연차 증가
+                setEmployees(prev =>
+                    prev.map(emp => {
+                        if (emp.id !== selectedFormTarget.id) return emp;
+                        const nextUsed = Math.round((emp.usedLeave + calculatedDays) * 10) / 10;
+                        const nextRem = Math.round((emp.remainingLeave - calculatedDays) * 10) / 10;
+                        return { ...emp, usedLeave: nextUsed, remainingLeave: nextRem };
+                    })
+                );
+
+                // 2) 연차 신청 내역 추가 (관리자/대리신청 또는 당일/예정 건 상태 처리)
+                const initialStatus = currentUser.role === '일반직원' ? '승인대기' : '사용예정';
+                const newRecord = {
+                    id: `rec-${Date.now()}`,
+                    appliedAt: TODAY_STR,
+                    targetId: selectedFormTarget.id,
+                    targetName: selectedFormTarget.name,
+                    department: selectedFormTarget.department,
+                    type: formType,
+                    startDate: formStartDate,
+                    endDate: formEndDate,
+                    days: calculatedDays,
+                    reason: formReason.trim(),
+                    applicantId: currentUser.id,
+                    applicantName: currentUser.name,
+                    isProxy: isProxyApply,
+                    status: initialStatus
+                };
+
+                setRecords(prev => [newRecord, ...prev]);
+                setIsApplyModalOpen(false);
+                setActiveTab('history');
+
+                addToast(
+                    isProxyApply ? `대리 연차 신청 완료 (${selectedFormTarget.name})` : '연차 신청 완료',
+                    `${formType} ${calculatedDays}일이 차감되었습니다. (잔여 연차: ${Math.round((selectedFormTarget.remainingLeave - calculatedDays) * 10) / 10}일)`,
+                    'success'
+                );
+            };
+
+            // 권한별 연차 취소 가능 여부 판단
+            const canCancelRecord = (rec) => {
+                if (rec.status === '취소됨') return false;
+                if (currentUser.role === '인사총무팀') {
+                    return true; // 전 직원의 모든 연차 내역 취소 가능
+                }
+                if (currentUser.role === '부서장') {
+                    return rec.department === currentUser.department; // 본인 및 소속 부서원의 연차 내역 취소 가능
+                }
+                // 일반 직원: 본인의 연차 내역 중 상태가 '승인대기' 또는 '사용예정'인 건만 취소 가능
+                return rec.targetId === currentUser.id && (rec.status === '승인대기' || rec.status === '사용예정');
+            };
+
+            // 연차 취소 확정 실행
+            const executeCancelRecord = () => {
+                const rec = cancelTargetRecord;
+                if (!rec) return;
+
+                // 1) 내역 상태 '취소됨' 변경
+                setRecords(prev =>
+                    prev.map(item => (item.id === rec.id ? { ...item, status: '취소됨' } : item))
+                );
+
+                // 2) 차감되었던 연차 자동 복구
+                setEmployees(prev =>
+                    prev.map(emp => {
+                        if (emp.id !== rec.targetId) return emp;
+                        const restoredUsed = Math.max(0, Math.round((emp.usedLeave - rec.days) * 10) / 10);
+                        const restoredRem = Math.min(emp.totalLeave, Math.round((emp.remainingLeave + rec.days) * 10) / 10);
+                        return { ...emp, usedLeave: restoredUsed, remainingLeave: restoredRem };
+                    })
+                );
+
+                setCancelTargetRecord(null);
+                addToast(
+                    '연차 취소 및 잔여 연차 복구 완료',
+                    `${rec.targetName}님의 ${rec.type}(${rec.days}일) 내역이 취소되고 연차가 복구되었습니다.`,
+                    'success'
+                );
+            };
+
+            // 권한 뱃지 스타일 헬퍼
+            const getRoleBadge = (role) => {
+                if (role === '인사총무팀') {
+                    return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">전체관리자</span>;
+                }
+                if (role === '부서장') {
+                    return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">부서장</span>;
+                }
+                return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">일반직원</span>;
+            };
+
+            // 상태 뱃지 스타일 헬퍼
+            const getStatusBadge = (status) => {
+                switch (status) {
+                    case '사용완료':
+                        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">사용완료</span>;
+                    case '사용예정':
+                        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">사용예정</span>;
+                    case '승인대기':
+                        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">승인대기</span>;
+                    case '취소됨':
+                        return <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 line-through">취소됨</span>;
+                    default:
+                        return <span className="px-2.5 py-1 rounded-full text-xs bg-slate-100 text-slate-600">{status}</span>;
+                }
+            };
+
+            const personalBurnRate = currentUser.totalLeave > 0
+                ? Math.round((currentUser.usedLeave / currentUser.totalLeave) * 100)
+                : 0;
+
+            return (
+                <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+                    {/* 최상단 포트폴리오 연결 브릿지 바 (index.html / 1.html / 2.html / 3.html) */}
+                    <div className="bg-slate-900 text-slate-300 border-b border-slate-800 text-xs">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <a href="index.html" className="inline-flex items-center gap-1.5 text-slate-200 hover:text-white font-semibold transition-colors">
+                                    <Icon name="arrow-left" className="w-3.5 h-3.5 text-indigo-400" />
+                                    <span>메인 포트폴리오 (index.html)</span>
+                                </a>
+                                <span className="text-slate-600 hidden sm:inline">|</span>
+                                <span className="hidden sm:inline-flex items-center gap-1.5 text-indigo-300 font-medium">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                                    2. 바이브코딩 결과물 (2.html)
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <a href="1.html" className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-mono text-[11px] transition-colors">1.html</a>
+                                <span className="px-2 py-0.5 rounded bg-indigo-600 text-white font-mono text-[11px] font-bold">2.html</span>
+                                <a href="3.html" className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-mono text-[11px] transition-colors">3.html</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* B2B SaaS 애플리케이션 메인 헤더 */}
+                    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                            {/* 좌측: SaaS 서비스 브랜드 로고 */}
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/20">
+                                        <Icon name="calendar-check-2" className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+                                                LeaveFlow <span className="text-indigo-600">HR</span>
+                                            </h1>
+                                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                                2026년 12월 2일 기준
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-slate-500">스마트 연차·근태 통합 관리 워크스페이스</p>
+                                    </div>
+                                </div>
+
+                                {/* 모바일 우측 연차 신청 버튼 */}
+                                <button
+                                    type="button"
+                                    onClick={openApplyModal}
+                                    className="md:hidden btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm"
+                                >
+                                    <Icon name="plus" className="w-4 h-4" />
+                                    <span>연차 신청</span>
+                                </button>
+                            </div>
+
+                            {/* 우측: 현재 로그인 사용자 전환(시뮬레이션) 드롭다운 + 연차 신청 버튼 */}
+                            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                                <div className="flex-1 sm:flex-initial flex items-center gap-2 bg-slate-100/90 border border-slate-200/90 rounded-xl px-3 py-1.5">
+                                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 shrink-0">
+                                        <Icon name="user-cog" className="w-4 h-4 text-indigo-600" />
+                                        <span className="hidden sm:inline">로그인 전환:</span>
+                                    </div>
+                                    <select
+                                        aria-label="현재 로그인 사용자 전환(시뮬레이션)"
+                                        value={currentUserId}
+                                        onChange={(e) => handleSwitchUser(e.target.value)}
+                                        className="w-full sm:w-auto bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                                    >
+                                        {employees.map(emp => (
+                                            <option key={emp.id} value={emp.id}>
+                                                {emp.name} ({emp.department} / {emp.position} · {emp.role})
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={openApplyModal}
+                                    className="hidden md:inline-flex btn-press items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-600/20"
+                                >
+                                    <Icon name="plus" className="w-4 h-4" />
+                                    <span>연차 신청</span>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* 메인 콘텐츠 영역 */}
+                    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+                        
+                        {/* 현재 접속 계정 권한 안내 배너 */}
+                        <div className="rounded-2xl bg-white border border-slate-200/90 p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 font-extrabold text-sm flex items-center justify-center border border-indigo-100 shrink-0">
+                                    {currentUser.name.slice(0, 1)}
+                                </div>
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-extrabold text-slate-900 text-sm sm:text-base">{currentUser.name}</span>
+                                        <span className="text-xs font-medium text-slate-500">{currentUser.department} · {currentUser.position}</span>
+                                        {getRoleBadge(currentUser.role)}
+                                    </div>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        {currentUser.role === '인사총무팀' && '전 직원(8명) 연차 현황 조회, 대리 신청 및 전체 내역 취소 권한이 활성화되어 있습니다.'}
+                                        {currentUser.role === '부서장' && `${currentUser.department} 소속 팀원들의 연차 현황 조회, 부서원 대리 신청 및 부서 내역 취소 권한이 활성화되어 있습니다.`}
+                                        {currentUser.role === '일반직원' && '본인의 연차 현황 및 신청 내역 조회가 가능하며, 승인대기·사용예정 상태의 본인 연차만 취소할 수 있습니다.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* 관리자/부서장 전용 조직 요약 뱃지 */}
+                            {(currentUser.role === '인사총무팀' || currentUser.role === '부서장') && (
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-100 text-xs">
+                                        <Icon name="pie-chart" className="w-3.5 h-3.5 text-indigo-600" />
+                                        <span className="text-slate-600 font-medium">관할 평균 소진율:</span>
+                                        <span className="font-extrabold text-indigo-700">{scopeStats.avgBurnRate}%</span>
+                                    </div>
+                                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-100 text-xs">
+                                        <Icon name="sun" className="w-3.5 h-3.5 text-emerald-600" />
+                                        <span className="text-slate-600 font-medium">금일 휴가자:</span>
+                                        <span className="font-extrabold text-emerald-700">
+                                            {scopeStats.todayOnLeave.length > 0
+                                                ? `${scopeStats.todayOnLeave.length}명 (${scopeStats.todayOnLeave.map(r => r.targetName).join(', ')})`
+                                                : '0명'}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* A. 상단 요약 대시보드 (Summary Cards - 현재 로그인 사용자 기준) */}
+                        <section aria-label="내 연차 요약" className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                            {/* 카드 1: 총 부여 연차 */}
+                            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex items-start justify-between">
+                                <div>
+                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">총 부여 연차</span>
+                                    <div className="mt-2 flex items-baseline gap-1.5">
+                                        <span className="text-3xl sm:text-4xl font-extrabold text-slate-900">{currentUser.totalLeave}</span>
+                                        <span className="text-sm font-semibold text-slate-500">일</span>
+                                    </div>
+                                    <p className="text-xs text-slate-400 mt-2">2026년도 발생 및 이월 연차 합계</p>
+                                </div>
+                                <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                                    <Icon name="award" className="w-5 h-5" />
+                                </div>
+                            </div>
+
+                            {/* 카드 2: 사용 연차 */}
+                            <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex items-start justify-between">
+                                <div className="w-full pr-3">
+                                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">사용 연차</span>
+                                    <div className="mt-2 flex items-baseline gap-1.5">
+                                        <span className="text-3xl sm:text-4xl font-extrabold text-slate-900">{currentUser.usedLeave}</span>
+                                        <span className="text-sm font-semibold text-slate-500">일</span>
+                                        <span className="ml-1 text-xs font-bold text-indigo-600">({personalBurnRate}%)</span>
+                                    </div>
+                                    {/* 미니 프로그레스 바 */}
+                                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-3">
+                                        <div
+                                            className="h-full bg-indigo-500 rounded-full transition-all duration-300"
+                                            style={{ width: `${Math.min(100, personalBurnRate)}%` }}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                    <Icon name="check-circle-2" className="w-5 h-5" />
+                                </div>
+                            </div>
+
+                            {/* 카드 3: 잔여 연차 */}
+                            <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-5 sm:p-6 shadow-md shadow-indigo-600/15 flex items-start justify-between">
+                                <div>
+                                    <span className="text-xs font-bold text-indigo-200 uppercase tracking-wider">잔여 연차 (사용 가능)</span>
+                                    <div className="mt-2 flex items-baseline gap-1.5">
+                                        <span className="text-3xl sm:text-4xl font-extrabold text-white">{currentUser.remainingLeave}</span>
+                                        <span className="text-sm font-semibold text-indigo-200">일</span>
+                                    </div>
+                                    <p className="text-xs text-indigo-200 mt-2">
+                                        {currentUser.remainingLeave <= 2
+                                            ? '잔여 연차가 2일 이하입니다.'
+                                            : '연차 및 반차(0.5일) 단위 신청 가능'}
+                                    </p>
+                                </div>
+                                <div className="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center">
+                                    <Icon name="sparkles" className="w-5 h-5" />
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* C. 메인 워크스페이스 카드 (2개 탭 전환 + 필터 + 데이터 테이블) */}
+                        <section className="rounded-2xl bg-white border border-slate-200/90 shadow-2xs overflow-hidden">
+                            {/* 탭 바 & 검색/필터 컨트롤 */}
+                            <div className="p-4 sm:px-6 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-50/50">
+                                {/* 2개 분리 탭 */}
+                                <div className="inline-flex p-1 rounded-xl bg-slate-200/70 border border-slate-200 self-start">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('status')}
+                                        className={`btn-press inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                                            activeTab === 'status'
+                                                ? 'bg-white text-indigo-700 shadow-xs'
+                                                : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <Icon name="users" className="w-4 h-4" />
+                                        <span>직원별 잔여 연차 현황</span>
+                                        <span className={`px-1.5 py-0.5 rounded-full text-[11px] ${
+                                            activeTab === 'status' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-300/70 text-slate-600'
+                                        }`}>
+                                            {filteredEmployees.length}
+                                        </span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('history')}
+                                        className={`btn-press inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                                            activeTab === 'history'
+                                                ? 'bg-white text-indigo-700 shadow-xs'
+                                                : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <Icon name="list-checks" className="w-4 h-4" />
+                                        <span>연차 신청/사용 내역</span>
+                                        <span className={`px-1.5 py-0.5 rounded-full text-[11px] ${
+                                            activeTab === 'history' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-300/70 text-slate-600'
+                                        }`}>
+                                            {filteredRecords.length}
+                                        </span>
+                                    </button>
+                                </div>
+
+                                {/* 우측 필터 및 검색 컨트롤 */}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {/* 인사총무팀 전용 부서별 필터 버튼 */}
+                                    {currentUser.role === '인사총무팀' && (
+                                        <div className="inline-flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                                            {['전체', '인사총무팀', '개발팀', '마케팅팀'].map(dept => (
+                                                <button
+                                                    key={dept}
+                                                    type="button"
+                                                    onClick={() => setDeptFilter(dept)}
+                                                    className={`btn-press px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+                                                        deptFilter === dept
+                                                            ? 'bg-indigo-600 text-white shadow-2xs'
+                                                            : 'text-slate-600 hover:text-slate-900'
+                                                    }`}
+                                                >
+                                                    {dept}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {/* 내역 탭일 때 상태 필터 */}
+                                    {activeTab === 'history' && (
+                                        <select
+                                            aria-label="상태 필터"
+                                            value={statusFilter}
+                                            onChange={(e) => setStatusFilter(e.target.value)}
+                                            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        >
+                                            <option value="전체">상태: 전체</option>
+                                            <option value="승인대기">승인대기</option>
+                                            <option value="사용예정">사용예정</option>
+                                            <option value="사용완료">사용완료</option>
+                                            <option value="취소됨">취소됨</option>
+                                        </select>
+                                    )}
+
+                                    {/* 이름/사유 검색 입력 */}
+                                    {(currentUser.role === '인사총무팀' || currentUser.role === '부서장') && (
+                                        <div className="relative flex-1 sm:flex-initial">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                                <Icon name="search" className="w-3.5 h-3.5" />
+                                            </span>
+                                            <input
+                                                type="text"
+                                                value={searchQuery}
+                                                onChange={(e) => setSearchQuery(e.target.value)}
+                                                placeholder={activeTab === 'status' ? '직원 이름 검색...' : '이름 또는 사유 검색...'}
+                                                className="w-full sm:w-48 pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* TAB 1: [직원별 잔여 연차 현황] */}
+                            {activeTab === 'status' && (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                                <th className="py-3.5 px-5">직원명</th>
+                                                <th className="py-3.5 px-4">부서 / 직급</th>
+                                                <th className="py-3.5 px-4">권한</th>
+                                                <th className="py-3.5 px-4 text-right">총 연차</th>
+                                                <th className="py-3.5 px-4 text-right">사용 연차</th>
+                                                <th className="py-3.5 px-4 text-right">잔여 연차</th>
+                                                <th className="py-3.5 px-5 w-56">연차 소진율</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 text-sm">
+                                            {filteredEmployees.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan="7" className="py-12 text-center text-slate-400 text-sm">
+                                                        조건에 일치하는 직원 데이터가 없습니다.
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                filteredEmployees.map(emp => {
+                                                    const burnRate = emp.totalLeave > 0
+                                                        ? Math.round((emp.usedLeave / emp.totalLeave) * 1000) / 10
+                                                        : 0;
+                                                    const barColor = burnRate >= 85
+                                                        ? 'bg-amber-500'
+                                                        : burnRate >= 40
+                                                        ? 'bg-indigo-600'
+                                                        : 'bg-emerald-500';
+
+                                                    return (
+                                                        <tr key={emp.id} className="hover:bg-slate-50/90 transition-colors">
+                                                            <td className="py-3.5 px-5">
+                                                                <div className="flex items-center gap-2.5">
+                                                                    <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center border border-slate-200">
+                                                                        {emp.name.slice(0, 1)}
+                                                                    </div>
+                                                                    <div>
+                                                                        <span className="font-bold text-slate-900">{emp.name}</span>
+                                                                        {emp.id === currentUser.id && (
+                                                                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600 text-[10px] font-bold">
+                                                                                나
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-3.5 px-4">
+                                                                <span className="font-semibold text-slate-700">{emp.department}</span>
+                                                                <span className="text-slate-400 mx-1.5">·</span>
+                                                                <span className="text-slate-600">{emp.position}</span>
+                                                            </td>
+                                                            <td className="py-3.5 px-4">
+                                                                {getRoleBadge(emp.role)}
+                                                            </td>
+                                                            <td className="py-3.5 px-4 text-right font-semibold text-slate-700">
+                                                                {emp.totalLeave}일
+                                                            </td>
+                                                            <td className="py-3.5 px-4 text-right font-semibold text-slate-600">
+                                                                {emp.usedLeave}일
+                                                            </td>
+                                                            <td className="py-3.5 px-4 text-right">
+                                                                <span className={`inline-block px-2.5 py-0.5 rounded-lg font-extrabold text-sm ${
+                                                                    emp.remainingLeave <= 2
+                                                                        ? 'bg-rose-50 text-rose-600'
+                                                                        : 'bg-indigo-50 text-indigo-700'
+                                                                }`}>
+                                                                    {emp.remainingLeave}일
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-3.5 px-5">
+                                                                <div className="flex items-center gap-2.5">
+                                                                    <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                                        <div
+                                                                            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                                                                            style={{ width: `${Math.min(100, burnRate)}%` }}
+                                                                        />
+                                                                    </div>
+                                                                    <span className="text-xs font-bold text-slate-600 w-11 text-right">
+                                                                        {burnRate}%
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+
+                            {/* TAB 2: [연차 신청/사용 내역] */}
+                            {activeTab === 'history' && (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                                <th className="py-3.5 px-4">신청일</th>
+                                                <th className="py-3.5 px-4">대상자</th>
+                                                <th className="py-3.5 px-4">부서</th>
+                                                <th className="py-3.5 px-4">휴가종류</th>
+                                                <th className="py-3.5 px-4">사용기간</th>
+                                                <th className="py-3.5 px-4 text-right">차감일수</th>
+                                                <th className="py-3.5 px-4">사유</th>
+                                                <th className="py-3.5 px-4">신청자</th>
+                                                <th className="py-3.5 px-4">상태</th>
+                                                <th className="py-3.5 px-4 text-center">관리</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+                                            {filteredRecords.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan="10" className="py-12 text-center text-slate-400 text-sm">
+                                                        조회 조건에 해당하는 연차 신청/사용 내역이 없습니다.
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                filteredRecords.map(rec => {
+                                                    const isCancelled = rec.status === '취소됨';
+                                                    const allowCancel = canCancelRecord(rec);
+
+                                                    return (
+                                                        <tr
+                                                            key={rec.id}
+                                                            className={`transition-colors ${
+                                                                isCancelled ? 'bg-slate-50/60 text-slate-400' : 'hover:bg-slate-50/90'
+                                                            }`}
+                                                        >
+                                                            <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-500 font-mono">
+                                                                {rec.appliedAt}
+                                                            </td>
+                                                            <td className="py-3.5 px-4 whitespace-nowrap font-bold text-slate-900">
+                                                                {rec.targetName}
+                                                            </td>
+                                                            <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">
+                                                                {rec.department}
+                                                            </td>
+                                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                                <span className={`px-2 py-0.5 rounded-md text-xs font-bold ${
+                                                                    rec.type === '연차'
+                                                                        ? 'bg-indigo-50 text-indigo-700'
+                                                                        : 'bg-sky-50 text-sky-700'
+                                                                }`}>
+                                                                    {rec.type}
+                                                                </span>
+                                                            </td>
+                                                            <td className={`py-3.5 px-4 whitespace-nowrap font-mono text-xs ${isCancelled ? 'line-through' : 'text-slate-700'}`}>
+                                                                {rec.startDate === rec.endDate
+                                                                    ? rec.startDate
+                                                                    : `${rec.startDate} ~ ${rec.endDate}`}
+                                                            </td>
+                                                            <td className={`py-3.5 px-4 whitespace-nowrap text-right font-extrabold ${isCancelled ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                                                                -{rec.days}일
+                                                            </td>
+                                                            <td className={`py-3.5 px-4 max-w-[200px] truncate ${isCancelled ? 'line-through' : 'text-slate-600'}`} title={rec.reason}>
+                                                                {rec.reason}
+                                                            </td>
+                                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                                {rec.isProxy ? (
+                                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                                                        대리신청 ({rec.applicantName})
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="text-xs text-slate-500 font-medium">본인 ({rec.applicantName})</span>
+                                                                )}
+                                                            </td>
+                                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                                {getStatusBadge(rec.status)}
+                                                            </td>
+                                                            <td className="py-3.5 px-4 whitespace-nowrap text-center">
+                                                                {allowCancel ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setCancelTargetRecord(rec)}
+                                                                        className="btn-press inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 hover:border-rose-300 text-xs font-bold shadow-2xs"
+                                                                    >
+                                                                        <Icon name="rotate-ccw" className="w-3 h-3" />
+                                                                        <span>취소</span>
+                                                                    </button>
+                                                                ) : (
+                                                                    <span className="text-[11px] text-slate-300 font-medium">-</span>
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
+                    </main>
+
+                    {/* B. 연차 신청 모달 (본인 및 대리 신청) */}
+                    {isApplyModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+                            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+                                {/* 모달 헤더 */}
+                                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                                            <Icon name="calendar-plus" className="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-2">
+                                                <h2 className="text-base font-extrabold text-slate-900">연차 신청</h2>
+                                                {isProxyApply && (
+                                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-700 border border-purple-200">
+                                                        대리 신청
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-slate-500">신청 완료 시 대상자의 잔여 연차가 즉시 차감됩니다.</p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsApplyModalOpen(false)}
+                                        className="btn-press p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
+                                    >
+                                        <Icon name="x" className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                {/* 모달 폼 */}
+                                <form onSubmit={handleApplySubmit} className="p-6 space-y-4">
+                                    {/* 1. 대상자 선택 */}
+                                    <div>
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <label className="text-xs font-bold text-slate-700">
+                                                휴가 대상자
+                                            </label>
+                                            <span className="text-xs font-bold text-indigo-600">
+                                                잔여 연차: {selectedFormTarget.remainingLeave}일 / 총 {selectedFormTarget.totalLeave}일
+                                            </span>
+                                        </div>
+                                        <select
+                                            value={formTargetId}
+                                            disabled={currentUser.role === '일반직원'}
+                                            onChange={(e) => {
+                                                setFormTargetId(e.target.value);
+                                                setFormError('');
+                                            }}
+                                            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                                                currentUser.role === '일반직원'
+                                                    ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'
+                                                    : 'bg-white border-slate-300 text-slate-900'
+                                            }`}
+                                        >
+                                            {applicableEmployees.map(emp => (
+                                                <option key={emp.id} value={emp.id}>
+                                                    {emp.name} ({emp.department} / {emp.position}) - 잔여 {emp.remainingLeave}일
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {currentUser.role === '일반직원' && (
+                                            <p className="text-[11px] text-slate-400 mt-1">일반직원은 본인 연차만 신청할 수 있습니다.</p>
+                                        )}
+                                    </div>
+
+                                    {/* 2. 휴가 유형 선택 */}
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                                            휴가 유형
+                                        </label>
+                                        <div className="grid grid-cols-3 gap-2">
+                                            {[
+                                                { label: '연차 (1일)', value: '연차' },
+                                                { label: '오전반차 (0.5일)', value: '오전반차' },
+                                                { label: '오후반차 (0.5일)', value: '오후반차' }
+                                            ].map(opt => (
+                                                <button
+                                                    key={opt.value}
+                                                    type="button"
+                                                    onClick={() => handleTypeChange(opt.value)}
+                                                    className={`btn-press py-2.5 px-2 rounded-xl border text-xs font-bold transition-all ${
+                                                        formType === opt.value
+                                                            ? 'bg-indigo-50 border-indigo-600 text-indigo-700 shadow-2xs'
+                                                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* 3. 사용 기간 선택 */}
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                                                시작일
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={formStartDate}
+                                                onChange={(e) => handleStartDateChange(e.target.value)}
+                                                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                                                종료일 {formType !== '연차' && <span className="text-[11px] font-normal text-slate-400">(반차 자동고정)</span>}
+                                            </label>
+                                            <input
+                                                type="date"
+                                                value={formEndDate}
+                                                min={formStartDate}
+                                                disabled={formType !== '연차'}
+                                                onChange={(e) => {
+                                                    setFormEndDate(e.target.value);
+                                                    setFormError('');
+                                                }}
+                                                className={`w-full rounded-xl border px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                                                    formType !== '연차'
+                                                        ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                                                        : 'bg-white border-slate-300 text-slate-800'
+                                                }`}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* 차감 예정 일수 요약 박스 */}
+                                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 flex items-center justify-between text-xs">
+                                        <span className="font-semibold text-slate-600">차감 예정 연차 일수</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`font-extrabold text-sm ${
+                                                calculatedDays > selectedFormTarget.remainingLeave ? 'text-rose-600' : 'text-indigo-700'
+                                            }`}>
+                                                {calculatedDays > 0 ? `${calculatedDays}일` : '날짜 확인 필요'}
+                                            </span>
+                                            {calculatedDays > 0 && (
+                                                <span className="text-slate-400">
+                                                    (신청 후 잔여: {Math.round((selectedFormTarget.remainingLeave - calculatedDays) * 10) / 10}일)
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* 4. 신청 사유 */}
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                                            신청 사유
+                                        </label>
+                                        <textarea
+                                            rows="2"
+                                            value={formReason}
+                                            onChange={(e) => {
+                                                setFormReason(e.target.value);
+                                                setFormError('');
+                                            }}
+                                            placeholder="연차 신청 사유를 간략히 입력해 주세요 (예: 개인 용무, 가족 행사 등)"
+                                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        />
+                                    </div>
+
+                                    {/* 유효성 경고 메시지 */}
+                                    {formError && (
+                                        <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 flex items-start gap-2 text-xs font-bold text-rose-700">
+                                            <Icon name="alert-triangle" className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                                            <span>{formError}</span>
+                                        </div>
+                                    )}
+
+                                    {/* 모달 하단 액션 버튼 */}
+                                    <div className="pt-2 flex items-center justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsApplyModalOpen(false)}
+                                            className="btn-press px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold"
+                                        >
+                                            닫기
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="btn-press inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm"
+                                        >
+                                            <Icon name="check" className="w-4 h-4" />
+                                            <span>{isProxyApply ? '대리 신청 확정' : '연차 신청 완료'}</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 연차 취소 확인 커스텀 모달 (window.confirm 대체) */}
+                    {cancelTargetRecord && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+                            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+                                <div className="flex items-start gap-3.5">
+                                    <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100 shrink-0">
+                                        <Icon name="alert-circle" className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-base font-extrabold text-slate-900">연차 내역을 취소하시겠습니까?</h3>
+                                        <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                                            취소 처리 시 <strong className="text-slate-900">{cancelTargetRecord.targetName}</strong>님의 
+                                            차감되었던 연차 <strong className="text-indigo-600">{cancelTargetRecord.days}일</strong>이 자동으로 복구됩니다.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5 text-slate-700">
+                                    <div className="flex justify-between">
+                                        <span className="text-slate-500">대상자 / 부서</span>
+                                        <span className="font-bold">{cancelTargetRecord.targetName} ({cancelTargetRecord.department})</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-slate-500">휴가 종류 / 기간</span>
+                                        <span className="font-bold">{cancelTargetRecord.type} ({cancelTargetRecord.startDate})</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-slate-500">복구 예정 일수</span>
+                                        <span className="font-extrabold text-emerald-600">+{cancelTargetRecord.days}일</span>
+                                    </div>
+                                </div>
+
+                                <div className="mt-6 flex items-center justify-end gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setCancelTargetRecord(null)}
+                                        className="btn-press px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold"
+                                    >
+                                        유지하기
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={executeCancelRecord}
+                                        className="btn-press inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm"
+                                    >
+                                        <Icon name="trash-2" className="w-4 h-4" />
+                                        <span>연차 취소 및 복구</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 우측 하단 토스트 알림 컨테이너 */}
+                    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+                        {toasts.map(toast => (
+                            <div
+                                key={toast.id}
+                                className={`toast-anim pointer-events-auto bg-slate-900 text-white px-4 py-3.5 rounded-xl shadow-xl border-l-4 flex items-start gap-3 ${
+                                    toast.variant === 'success' ? 'border-emerald-400' : 'border-indigo-400'
+                                }`}
+                            >
+                                <Icon
+                                    name={toast.variant === 'success' ? 'check-circle-2' : 'info'}
+                                    className={`w-5 h-5 mt-0.5 ${toast.variant === 'success' ? 'text-emerald-400' : 'text-indigo-400'}`}
+                                />
+                                <div className="text-xs sm:text-sm">
+                                    <div className="font-bold text-white">{toast.title}</div>
+                                    <div className="text-slate-300 mt-0.5 leading-snug">{toast.message}</div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
